@@ -46,7 +46,7 @@ products stores name, image, price, start and nonnegative stock. holds uses the 
 
 ### API
 
-POST JSON to /api/{action}. Use state to read the current data and reset to replace the shared demo. Responses contain a dashboard snapshot unless specified. Open /docs for the route schema. Supply a user string on every request. launch opens pending sales and adds 100 units. reserve accepts product (integer) and key (unique string). checkout accepts key. add takes name, price, stock, delay in minutes and image as an empty string or JPEG/PNG data URL. benchmark returns ms, orders and stock.
+POST JSON to /api/{action}. Use state to read the current data. Shared resets are disabled. To run a fresh demo locally, stop the server and start it with DB_PATH pointing to a new file. Responses contain a dashboard snapshot unless specified. Open /docs for the route schema. Supply a user string on every request. launch opens pending sales and adds 100 units. reserve accepts product (integer) and key (unique string). checkout accepts key. add takes name, price, stock, delay in minutes and image as an empty string or JPEG/PNG data URL. benchmark returns ms, orders and stock.
 
 ## Results
 
@@ -59,3 +59,7 @@ Run `python -m pip install -r requirements.txt && python test_app.py`. The test 
 ## Limitations and next steps
 
 Local simulated purchases only. The demo admin is open and browser identifiers are self-assigned. The rate limit is per browser in memory. Add authenticated roles, a waiting room, distributed rate limits and database concurrency tests before scaling. The included benchmark measures local database operations without HTTP.
+
+## Authorship
+
+OpenAI Codex assisted with implementation, testing, documentation and deployment. Commit dates are unchanged.

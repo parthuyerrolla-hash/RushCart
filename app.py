@@ -135,14 +135,14 @@ def benchmark():
 
 @app.post("/api/{action}")
 def request(action: str, d: dict):
+    if action == "reset":
+        raise HTTPException(403, "Shared data cannot be reset through HTTP")
     user = d["user"]
     if action == "benchmark":
         return benchmark()
     with transaction() as c:
         now = time.time()
         seen[user] = now
-        if action == "reset":
-            seed(c)
         expire(c, now)
         msg = ""
         if action == "launch":

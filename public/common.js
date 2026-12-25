@@ -86,12 +86,6 @@ async function api(action = "state", args = {}, silent = false) {
     busy = false;
   }
 }
-function reset() {
-  if (confirm("Replace all demo data for everyone on this server?")) {
-    page = pages[0];
-    api("reset");
-  }
-}
 window.addEventListener("load", () => {
   api();
   if (interval)
