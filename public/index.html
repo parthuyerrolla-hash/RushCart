@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="description" content="Reserve a product before stock runs out and test a simulated checkout."><meta name="theme-color" content="#FFF8FB"><meta property="og:title" content="RushCart"><meta property="og:description" content="Reserve a product before stock runs out and test a simulated checkout."><meta property="og:type" content="website"><meta property="og:image" content="https://software-fieldwork.linencucumber17.chatgpt.site/RushCart/preview.png"><meta name="twitter:card" content="summary_large_image"><title>RushCart</title
+  ><link rel="stylesheet" href="/style.css" />
+  <body>
+    <header>
+      <strong><i><svg
+  class="lucide lucide-shopping-bag"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M16 10a4 4 0 0 1-8 0" />
+  <path d="M3.103 6.034h17.794" />
+  <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" />
+</svg></i>RushCart</strong><span id="status">● Demo</span
+      ><button onclick="theme()">Light / dark</button
+      ><button onclick="reset()">Reset demo</button>
+    </header>
+    <nav></nav>
+    <main>
+      <div class="row">
+        <h1 id="title" class="push">Demo workspace</h1>
+        <button id="action" class="primary" onclick="api('launch')">
+          Launch flash sale
+        </button>
+      </div>
+      <p>
+        Launch a sale, reserve an item and check out before the timer expires.
+      </p>
+      <div id="content"></div>
+    </main>
+    <dialog id="panel">
+      <div id="detail"></div>
+      <br /><button onclick="this.closest('dialog').close()">Close</button>
+    </dialog>
+    <div role="status" id="toast"></div>
+    <script src="/app.js"></script>
+    <script src="/common.js"></script>
+  </body>
+</html>

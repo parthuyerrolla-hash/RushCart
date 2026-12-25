@@ -1,0 +1,3 @@
+10,000 reservation attempts with 20 threads, 100 held, 50 paid twice idempotently, 50 restored once
+Separate in-memory checkout benchmark {'ms': 45, 'orders': 100, 'stock': 0}
+Elapsed seconds excluding startup 3.507
