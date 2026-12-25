@@ -1,4 +1,5 @@
 # RushCart
+[Live guest demo](https://software-fieldwork.linencucumber17.chatgpt.site/RushCart/) · [Video](https://software-fieldwork.linencucumber17.chatgpt.site/RushCart/demo.mp4) · [Portfolio](https://software-fieldwork.linencucumber17.chatgpt.site/)
 
 ## Problem
 
