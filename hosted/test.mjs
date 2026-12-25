@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import worker from "./worker.mjs";
-test("shared reservations, checkout, expiry and address quota", async (t) => {
-  t.mock.method(Date, "now", () => Date.UTC(2026, 0, 1, 12, 15));
+function fixture(t) {
+  let now = Date.UTC(2026, 0, 1, 12, 15);
+  t.mock.method(Date, "now", () => now);
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
   const DB = {
@@ -27,6 +28,12 @@ test("shared reservations, checkout, expiry and address quota", async (t) => {
     );
   const start = async () =>
     (await send("state")).headers.get("Set-Cookie").split(";")[0];
+  t.after(() => db.close());
+  return { db, start, send, advance: seconds => { now += seconds * 1000; } };
+}
+
+test("shared reservations, checkout, expiry and address quota", async (t) => {
+  const { db, start, send } = fixture(t);
   const a = await start(),
     b = await start(),
     key = crypto.randomUUID();
@@ -72,5 +79,45 @@ test("shared reservations, checkout, expiry and address quota", async (t) => {
   );
   assert.deepEqual(contenders.map((r) => r.status).sort(), [200, 429]);
   assert.equal((await (await send("state", b)).json()).products[2].stock, 0);
-  db.close();
 });
+
+test("a guest sees shared availability but only their own orders", async (t) => {
+  const { send, start } = fixture(t);
+  const a = await start(), b = await start(), key = crypto.randomUUID();
+  assert.notEqual(a, b);
+  assert.equal((await send("reserve", a, { product: 1, key })).status, 200);
+  for (const status of ["held", "paid"]) {
+    if (status === "paid")
+      assert.equal((await send("checkout", a, { key })).status, 200);
+    const mine = await (await send("state", a)).json();
+    assert.equal(mine.holds.length, 1);
+    assert.equal(mine.holds[0].status, status);
+    const response = await send("state", b);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    const other = await response.json();
+    assert.equal(other.products[0].stock, 24);
+    assert.deepEqual(other.holds, []);
+  }
+});
+
+for (const [label, startOffset, lifetime] of [
+  ["90-second deadline", 0, 90],
+  ["hourly sale boundary", 45 * 60 - 5, 5],
+]) {
+  test("unpaid holds end exactly at the " + label, async (t) => {
+    const { send, start, advance } = fixture(t);
+    advance(startOffset);
+    const guest = await start(), key = crypto.randomUUID();
+    const state = async () => (await send("state", guest)).json();
+    assert.equal((await send("reserve", guest, { key, product: 1 })).status, 200);
+    advance(lifetime - 1);
+    const before = await state();
+    assert.equal(before.holds[0].status, "held");
+    assert.equal(before.products[0].stock, 24);
+    advance(1);
+    assert.equal((await send("checkout", guest, { key })).status, 409);
+    const after = await state();
+    assert.equal(after.holds[0].status, "expired");
+    assert.equal(after.products[0].stock, 25);
+  });
+}
