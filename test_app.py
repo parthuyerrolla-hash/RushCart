@@ -65,4 +65,9 @@ with tempfile.TemporaryDirectory() as folder:
         ).status_code
         assert status == (200 if i < 4 else 429)
     assert next(x for x in call("state")["products"] if x["id"] == 1)["stock"] == 20
+    for i in range(4):
+        visitor = TestClient(app.app)
+        visitor.post("/api/state", json={})
+        r = visitor.post("/api/reserve", json={"product": 2, "key": f"watch-{i}"})
+        assert r.status_code == (200 if i < 3 else 429)
     print("Session ownership, replay, admin and shared network quotas passed")

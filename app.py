@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from contextlib import contextmanager
-import sqlite3, random, time, os, json, statistics, uuid
+import sqlite3, random, time, os, json, statistics, uuid, math
 
 app = FastAPI()
 DB = os.getenv("DB_PATH", "demo.db")
@@ -231,16 +231,24 @@ def request(action: str, d: dict, request: Request, response: Response):
             if not rows(c, "SELECT 1 FROM holds WHERE id=?", key):
                 network = network_id(request)
                 recent = c.execute(
-                    "SELECT count(*) FROM quota WHERE network=?", (network,)
+                    "SELECT count(*) FROM quota q JOIN holds h ON h.id=q.id WHERE q.network=? AND h.product=?",
+                    (network, d["product"]),
                 ).fetchone()[0]
                 owned = c.execute(
                     "SELECT count(*) FROM holds WHERE user=? AND product=? AND status IN ('held','paid')",
                     (user, d["product"]),
                 ).fetchone()[0]
-                if recent >= 5 or owned >= 1:
+                # Reconstruct total supply from free, held and sold units.
+                supply = c.execute(
+                    "SELECT stock+(SELECT count(*) FROM holds WHERE product=products.id AND status IN ('held','paid')) FROM products WHERE id=?",
+                    (d["product"],),
+                ).fetchone()
+                check(supply is not None, "Unknown product")
+                limit = math.ceil(supply[0] / 5)
+                if recent >= limit or owned >= 1:
                     raise HTTPException(
                         429,
-                        "One per item per session and five reservations per network in ten minutes.",
+                        f"One per item per session. This network can reserve {limit} of this product in ten minutes.",
                     )
                 c.execute("INSERT INTO quota VALUES(?,?,?)", (key, network, now))
             check(

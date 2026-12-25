@@ -16,13 +16,21 @@ flowchart LR
  D1 -->|Shared inventory, session orders| Worker
 ```
 
-The Worker uses hourly inventory windows. A reservation consumes stock until expiry, checkout or the next hour. Paid units remain unavailable for the rest of the hour. One session can claim one unit per product. A hashed network address limits new reservations to five per ten minutes within a window. If the provider supplies no client address, the quota is shared. These limits deter casual hoarding, but are not verified buyer identities. The app retains recent orders for up to 24 hours in the UI and prunes old records on subsequent reservations.
+The Worker uses hourly inventory windows. A reservation consumes stock until expiry, checkout or the next hour. Paid units remain unavailable for the rest of the hour. One session can claim one unit per product. The per-network limit for each product is one fifth of initial supply rounded up per ten minutes, within the current hourly sale. If the provider supplies no client address, the quota is shared. These limits deter casual hoarding, but are not verified buyer identities. The app retains recent orders for up to 24 hours in the UI and prunes old records on subsequent reservations.
 
 The public deployment bundles the storefront from `public/` with `hosted/worker.mjs`. Run `node hosted/build.mjs index.js` to build the module. Bind a D1 database as DB and migrate using `hosted/schema.sql`. Run `node --test hosted/test.mjs` with Node 24 for SQLite-backed HTTP handler checks. The live service was also checked with two isolated sessions, a reservation and a simulated checkout.
 
 The FastAPI version below and the video show local operator features. These actions are disabled on the public storefront.
 
 Set RUSHCART_ADMIN_TOKEN to a private random value before local startup for admin actions. Launch a sale and reserve a product. Confirm checkout or wait 90 seconds for stock to return. Check My orders, then open Administration to add a product or run an isolated benchmark.
+
+## Why these limits?
+
+The demo gives a single network roughly a fifth of an item’s supply in a ten-minute window. That means five of 25 headphones, three of 12 watches and two of eight cameras. This illustrative policy leaves most inventory available to other networks during a burst. It does not guarantee fairness. A sixth student on campus Wi-Fi may have to wait for a headphone reservation, even if that student has never visited before. The same student can still reserve a watch. Separate accounts with verified purchase limits and an observable queue would be better for a real sale. Choose the window and fraction using measured legitimate rejection rates and abuse patterns.
+
+## Who gets the last item?
+
+In the hosted version, availability and quota conditions belong to the same SQL insert. When one camera remains, the database serializes the writes. The first qualifying insert claims it. The next sees zero availability and inserts nothing. A unique key makes a retry safe. Payment changes the existing hold to paid, so it consumes no second unit. In the local FastAPI version, a transaction decrements stock only when stock is positive, then inserts the hold before committing. The hosted handler test uses SQLite as a stand-in for D1, not a production concurrency benchmark.
 
 ## Run locally
 
@@ -71,7 +79,7 @@ Run `python -m pip install -r requirements.txt && python test_app.py`. The test 
 
 ## Limitations and next steps
 
-Local simulated purchases only. The API allows one active or purchased unit per product per session, and five new holds per peer address per ten minutes. SQLite serializes quota checks with inventory updates. Shared networks may hit limits together, and distributed clients can evade this control. Only trust forwarded addresses from a configured reverse proxy. Add authenticated roles, a waiting room, distributed rate limits and database concurrency tests before scaling. The included benchmark measures local database operations without HTTP.
+Local simulated purchases only. The API allows one active or purchased unit per product per session, and a separate ten-minute quota per product and peer address, computed from initial stock. SQLite serializes quota checks with inventory updates. Shared networks may hit limits together, and distributed clients can evade this control. Only trust forwarded addresses from a configured reverse proxy. Add authenticated roles, a waiting room, distributed rate limits and database concurrency tests before scaling. The included benchmark measures local database operations without HTTP.
 
 ## Authorship
 

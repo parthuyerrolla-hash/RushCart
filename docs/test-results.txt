@@ -1,3 +1,13 @@
 10,000 reservation attempts with 20 threads, 100 held, 50 paid twice idempotently, 50 restored once
-Separate in-memory checkout benchmark {'ms': 45, 'orders': 100, 'stock': 0}
-Elapsed seconds excluding startup 3.507
+Separate in-memory checkout benchmark {'ms': 31, 'orders': 100, 'stock': 0}
+Elapsed seconds excluding startup 2.544
+Session ownership, replay, admin and shared network quotas passed
+✔ shared reservations, checkout, expiry and address quota (96.742175ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 222.943756

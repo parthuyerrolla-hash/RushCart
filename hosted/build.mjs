@@ -8,7 +8,7 @@ const html = read("public/index.html")
   )
   .replace(
     "Launch a sale, reserve an item and check out before the timer expires.",
-    "Live shared inventory · Simulated checkout. Stock refreshes on the hour. Holds expire after 90 seconds or at the next refresh, whichever comes first. One per product per session.",
+    "Live shared inventory · Simulated checkout. Stock refreshes on the hour. Holds expire after 90 seconds or at the next refresh, whichever comes first. One per product per session. Shared Wi-Fi limits apply separately to each item.",
   );
 const assets = {
   "/": ["text/html", html],

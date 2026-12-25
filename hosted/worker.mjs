@@ -18,6 +18,9 @@ const products = [
     image: "📷",
   },
 ];
+// Limit each network to roughly one fifth of each drop in ten minutes.
+// Do not let a popular item block other products on shared Wi-Fi.
+const networkLimit = (stock) => Math.ceil(stock / 5);
 const digest = async (str) =>
   Array.from(
     new Uint8Array(
@@ -91,7 +94,7 @@ export default {
        SELECT ?,?,?,?,?
        WHERE (SELECT count(*) FROM sales WHERE product=? AND ${active}) < ?
        AND NOT EXISTS(SELECT 1 FROM sales WHERE owner=? AND product=? AND ${active})
-       AND (SELECT count(*) FROM sales WHERE network=? AND created>?)<5`,
+       AND (SELECT count(*) FROM sales WHERE network=? AND product=? AND created>?)<?`,
             d.key,
             owner,
             network,
@@ -106,7 +109,9 @@ export default {
             first,
             now - 90,
             network,
+            p.id,
             now - 600,
+            networkLimit(p.stock),
           ),
         ]);
         let row = await sql(
@@ -116,7 +121,7 @@ export default {
         ).first();
         if (!row || row.product !== p.id)
           return reject(
-            "Unavailable. Limit one per product per session and five holds per network in ten minutes.",
+            `Unavailable. One per session. This network can reserve ${networkLimit(p.stock)} of this item in ten minutes. Other items have separate limits.`,
             429,
           );
         message = "Reserved for up to 90 seconds";
