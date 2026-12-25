@@ -1,5 +1,5 @@
 # RushCart
-[Live guest demo](https://rushcart-store.linencucumber17.chatgpt.site/) · [Video](https://rushcart-store.linencucumber17.chatgpt.site/demo.mp4) · [Portfolio](https://software-fieldwork.linencucumber17.chatgpt.site/)
+[Live guest demo](https://rushcart-store.linencucumber17.chatgpt.site/) · [Video](https://software-fieldwork.linencucumber17.chatgpt.site/RushCart/demo.mp4) · [Portfolio](https://software-fieldwork.linencucumber17.chatgpt.site/)
 
 ## Problem
 
@@ -20,7 +20,7 @@ The Worker uses hourly inventory windows. A reservation consumes stock until exp
 
 The public deployment bundles the storefront from `public/` with `hosted/worker.mjs`. Run `node hosted/build.mjs index.js` to build the module. Bind a D1 database as DB and migrate using `hosted/schema.sql`. Run `node --test hosted/test.mjs` with Node 24 for SQLite-backed HTTP handler checks. The live service was also checked with two isolated sessions, a reservation and a simulated checkout.
 
-The FastAPI version below and the video show local operator features. These actions are disabled on the public storefront.
+The FastAPI version below includes operator features. These actions are disabled on the public storefront.
 
 Set RUSHCART_ADMIN_TOKEN to a private random value before local startup for admin actions. Launch a sale and reserve a product. Confirm checkout or wait 90 seconds for stock to return. Check My orders, then open Administration to add a product or run an isolated benchmark.
 
@@ -47,7 +47,9 @@ The first installation requires internet access. The default native database is 
 
 ## Demo
 
-[66-second captioned walkthrough](docs/walkthrough.mp4) · [Test output](docs/test-results.txt)
+Two independent sessions reserve items against the same inventory. The recording runs the Worker locally with a SQLite adapter. The public store uses D1.
+
+[Captioned walkthrough](docs/walkthrough.mp4) · [Test output](docs/test-results.txt)
 
 ![Demo screen](docs/1.png)
 
