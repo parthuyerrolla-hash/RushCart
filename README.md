@@ -1,5 +1,5 @@
 # RushCart
-[Live guest demo](https://software-fieldwork.linencucumber17.chatgpt.site/RushCart/) · [Video](https://software-fieldwork.linencucumber17.chatgpt.site/RushCart/demo.mp4) · [Portfolio](https://software-fieldwork.linencucumber17.chatgpt.site/)
+[Live guest demo](https://rushcart-store.linencucumber17.chatgpt.site/) · [Video](https://rushcart-store.linencucumber17.chatgpt.site/demo.mp4) · [Portfolio](https://software-fieldwork.linencucumber17.chatgpt.site/)
 
 ## Problem
 
@@ -7,9 +7,22 @@ When many customers try to buy the last item at once, stock can go negative. Rus
 
 ## Try it
 
-Browser stock and timers are isolated to a page. The server version handles concurrent clients and background expiry.
+The public storefront uses a JavaScript Worker and a shared D1 SQL database. It accepts simulated orders only. Open a private window alongside a normal window, reserve an item in one, then check the other. Both see the reduced stock. Only the first session sees its reservation.
 
-Launch a sale and reserve a product. Confirm checkout or wait 90 seconds for stock to return. Check My orders, then open Administration to add a product or run an isolated benchmark.
+```mermaid
+flowchart LR
+ Browser -->|HTTPS, session cookie| Worker
+ Worker -->|Atomic conditional insert| D1
+ D1 -->|Shared inventory, session orders| Worker
+```
+
+The Worker uses hourly inventory windows. A reservation consumes stock until expiry, checkout or the next hour. Paid units remain unavailable for the rest of the hour. One session can claim one unit per product. A hashed network address limits new reservations to five per ten minutes within a window. If the provider supplies no client address, the quota is shared. These limits deter casual hoarding, but are not verified buyer identities. The app retains recent orders for up to 24 hours in the UI and prunes old records on subsequent reservations.
+
+The public deployment bundles the storefront from `public/` with `hosted/worker.mjs`. Run `node hosted/build.mjs index.js` to build the module. Bind a D1 database as DB and migrate using `hosted/schema.sql`. Run `node --test hosted/test.mjs` with Node 24 for SQLite-backed HTTP handler checks. The live service was also checked with two isolated sessions, a reservation and a simulated checkout.
+
+The FastAPI version below and the video show local operator features. These actions are disabled on the public storefront.
+
+Set RUSHCART_ADMIN_TOKEN to a private random value before local startup for admin actions. Launch a sale and reserve a product. Confirm checkout or wait 90 seconds for stock to return. Check My orders, then open Administration to add a product or run an isolated benchmark.
 
 ## Run locally
 

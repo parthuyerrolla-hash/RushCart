@@ -10,10 +10,10 @@ let data,
   page = pages[0],
   timer,
   busy = false;
-let adminToken="";
-function adminHeaders(){
-  if(!adminToken)adminToken=prompt("Local operator token")||"";
-  return {"X-Admin-Token":adminToken};
+let adminToken = "";
+function adminHeaders() {
+  if (!adminToken) adminToken = prompt("Local operator token") || "";
+  return { "X-Admin-Token": adminToken };
 }
 function theme() {
   document.body.classList.toggle("dark");
@@ -48,7 +48,7 @@ function table(head, items) {
         .map((h) => "<th>" + h + "</th>")
         .join(
           "",
-        )}</tr></thead><tbody>${items.map((r) => "<tr>" + r.map((x,i) => '<td data-label="'+head.split('|')[i]+'">' + x + "</td>").join("") + "</tr>").join("")}</tbody></table>`
+        )}</tr></thead><tbody>${items.map((r) => "<tr>" + r.map((x, i) => '<td data-label="' + head.split("|")[i] + '">' + x + "</td>").join("") + "</tr>").join("")}</tbody></table>`
     : "<p>No matching records yet.</p>";
 }
 function chart(values, labels) {
@@ -73,11 +73,15 @@ async function api(action = "state", args = {}, silent = false) {
   try {
     let r = await fetch("/api/" + action, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...(["add","launch"].includes(action)?adminHeaders():{}) },
+        headers: {
+          "Content-Type": "application/json",
+          ...(["add", "launch"].includes(action) ? adminHeaders() : {}),
+        },
         body: JSON.stringify(args),
       }),
       result = await r.json();
-    if(r.status===403)adminToken=""; if (!r.ok) throw Error(result.detail || "Request failed");
+    if (r.status === 403) adminToken = "";
+    if (!r.ok) throw Error(result.detail || "Request failed");
     $("#status").textContent = "● Connected";
     if (result.message) toast(result.message);
     data = result;

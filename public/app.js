@@ -10,7 +10,10 @@ async function loadTest() {
       body: "{}",
     }),
     b = await r.json();
-  if(!r.ok){adminToken="";return toast(b.detail)}
+  if (!r.ok) {
+    adminToken = "";
+    return toast(b.detail);
+  }
   bench = `10,000 sequential attempts · ${b.orders} orders · ${b.stock} left · ${b.ms} ms (in memory)`;
   $("#result").textContent = bench;
 }
@@ -62,7 +65,7 @@ function render() {
       .filter((t) => t.name.toLowerCase().includes(query.toLowerCase()))
       .map(
         (t) =>
-          `<section>${t.image.startsWith("data:") ? `<img src="${esc(t.image)}" alt="">` : `<div class="product">${t.image}</div>`}<h2>${esc(t.name)}</h2><p>${money(t.price)} · ${t.stock<=12?`<span class="warn">${t.stock?t.stock+' left':'Sold out'}</span>`:t.stock+' available'}</p><button class="primary" ${!t.stock || t.starts > now ? "disabled" : ""} onclick="this.disabled=true;api('reserve',{product:${t.id},key:crypto.randomUUID()})">${!t.stock ? "Sold out" : t.starts > now ? "Starts in " + seconds(t.starts) + "s" : "Reserve for 90s"}</button></section>`,
+          `<section>${t.image.startsWith("data:") ? `<img src="${esc(t.image)}" alt="">` : `<div class="product">${t.image}</div>`}<h2>${esc(t.name)}</h2><p>${money(t.price)} · ${t.stock <= 12 ? `<span class="warn">${t.stock ? t.stock + " left" : "Sold out"}</span>` : t.stock + " available"}</p><button class="primary" ${!t.stock || t.starts > now ? "disabled" : ""} onclick="this.disabled=true;api('reserve',{product:${t.id},key:crypto.randomUUID()})">${!t.stock ? "Sold out" : t.starts > now ? "Starts in " + seconds(t.starts) + "s" : "Reserve for 90s"}</button></section>`,
       )
       .join("") || "No matching products.";
   $("#content").innerHTML =
