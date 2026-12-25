@@ -1,6 +1,8 @@
 # RushCart
 [Live guest demo](https://rushcart-store.linencucumber17.chatgpt.site/) · [Video](https://software-fieldwork.linencucumber17.chatgpt.site/RushCart/demo.mp4) · [Portfolio](https://software-fieldwork.linencucumber17.chatgpt.site/)
 
+[Read the one-page security review](docs/RushCart-Security-Review.pdf)
+
 ## Problem
 
 When many customers try to buy the last item at once, stock can go negative. RushCart holds inventory for a limited time and deduplicates checkout requests.
@@ -76,6 +78,8 @@ POST JSON to /api/{action}. Use state to read the current data. Shared resets ar
 In a 20-thread SQLite test, 10,000 attempts produced 100 reservations for 100 units. Repeated checkout on half of those holds produced 50 orders. All 50 expired units returned to stock exactly once.
 
 ## Verification
+
+Run `node --test hosted/test.mjs` with Node 24. The suite uses an in-memory SQLite adapter and a controlled clock. It verifies session privacy before and after checkout, expiry at 90 seconds and at the hourly boundary, retry behavior, quota enforcement and competition for the last unit. Each test starts with a new database. The original reports of name-based hoarding and public resets came from an external review. Codex wrote and ran the additional privacy and deadline tests and drafted the security review.
 
 Run `python -m pip install -r requirements.txt && python test_app.py`. The test uses an isolated database. Measurements are local observations and depend on hardware.
 
