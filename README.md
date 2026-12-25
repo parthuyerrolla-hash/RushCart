@@ -9,6 +9,8 @@ When many customers try to buy the last item at once, stock can go negative. Rus
 
 ## Try it
 
+Watch the available stock, your active holds and your own paid orders. In the hosted store the countdown shows the time until the next hourly sale. The database enforces expiration even when a client clock lags. The three catalog illustrations are inline SVGs.
+
 The public storefront uses a JavaScript Worker and a shared D1 SQL database. It accepts simulated orders only. Open a private window alongside a normal window, reserve an item in one, then check the other. Both see the reduced stock. Only the first session sees its reservation.
 
 ```mermaid

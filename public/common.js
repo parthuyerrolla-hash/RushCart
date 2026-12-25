@@ -61,10 +61,10 @@ function go(p) {
   $("nav").innerHTML = pages
     .map(
       (x) =>
-        `<button class="${x === page ? "active" : ""}" onclick="go('${x}')">${x}</button>`,
+        `<button aria-current="${x === page ? "page" : "false"}" class="${x === page ? "active" : ""}" onclick="go('${x}')">${x}</button>`,
     )
     .join("");
-  $("#title").textContent = p;
+  $("#title").textContent = p === pages[0] ? "Flash sale" : p;
   render();
 }
 async function api(action = "state", args = {}, silent = false) {
@@ -85,14 +85,19 @@ async function api(action = "state", args = {}, silent = false) {
     $("#status").textContent = "● Connected";
     if (result.message) toast(result.message);
     data = result;
-    const focus=document.activeElement
-    if(silent && focus.matches('[aria-label="Search store"]')){
-      const range=[focus.selectionStart,focus.selectionEnd]
-      render()
-      const search=document.querySelector('[aria-label="Search store"]')
-      search.focus({preventScroll:true})
-      search.setSelectionRange(...range)
-    }else if(!silent||!document.querySelector('input:focus, select:focus,button:active')) go(page);
+    receivedAt = Date.now();
+    const focus = document.activeElement;
+    if (silent && focus.matches('[aria-label="Search store"]')) {
+      const range = [focus.selectionStart, focus.selectionEnd];
+      render();
+      const search = document.querySelector('[aria-label="Search store"]');
+      search.focus({ preventScroll: true });
+      search.setSelectionRange(...range);
+    } else if (
+      !silent ||
+      !document.querySelector("input:focus, select:focus,button:active")
+    )
+      go(page);
     return true;
   } catch (e) {
     toast(e.message);
