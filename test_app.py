@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as folder:
         assert result.status_code == 200, result.text
         return result.json()
 
-    assert client.post("/api/reset", json={"user":"admin"}).status_code == 403
+    assert client.post("/api/reset", json={"user": "admin"}).status_code == 403
     start = time.perf_counter()
     from concurrent.futures import ThreadPoolExecutor
 
@@ -43,3 +43,26 @@ with tempfile.TemporaryDirectory() as folder:
     )
     print("Separate in-memory checkout benchmark", app.benchmark())
     print("Elapsed seconds excluding startup", round(time.perf_counter() - start, 3))
+
+    with app.transaction() as c:
+        app.seed(c)
+    call("state")
+    call("reserve", product=1, key="first")
+    call("reserve", product=1, key="first")
+    assert (
+        client.post(
+            "/api/reserve", json={"product": 1, "user": "changed", "key": "second"}
+        ).status_code
+        == 429
+    )
+    assert client.post("/api/launch", json={}).status_code == 403
+    for i in range(5):
+        other = TestClient(app.app)
+        assert other.post("/api/state", json={}).json()["holds"] == []
+        assert other.post("/api/checkout", json={"key": "first"}).status_code == 400
+        status = other.post(
+            "/api/reserve", json={"product": 1, "key": f"other-{i}"}
+        ).status_code
+        assert status == (200 if i < 4 else 429)
+    assert next(x for x in call("state")["products"] if x["id"] == 1)["stock"] == 20
+    print("Session ownership, replay, admin and shared network quotas passed")

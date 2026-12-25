@@ -6,10 +6,11 @@ let query = "",
 async function loadTest() {
   let r = await fetch("/api/benchmark", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user }),
+      headers: { "Content-Type": "application/json", ...adminHeaders() },
+      body: "{}",
     }),
     b = await r.json();
+  if(!r.ok){adminToken="";return toast(b.detail)}
   bench = `10,000 sequential attempts · ${b.orders} orders · ${b.stock} left · ${b.ms} ms (in memory)`;
   $("#result").textContent = bench;
 }

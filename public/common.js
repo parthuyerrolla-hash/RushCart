@@ -10,7 +10,11 @@ let data,
   page = pages[0],
   timer,
   busy = false;
-const user = (localStorage.user ||= crypto.randomUUID());
+let adminToken="";
+function adminHeaders(){
+  if(!adminToken)adminToken=prompt("Local operator token")||"";
+  return {"X-Admin-Token":adminToken};
+}
 function theme() {
   document.body.classList.toggle("dark");
   localStorage.RushCartDark = document.body.classList.contains("dark");
@@ -69,11 +73,11 @@ async function api(action = "state", args = {}, silent = false) {
   try {
     let r = await fetch("/api/" + action, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...args, user }),
+        headers: { "Content-Type": "application/json", ...(["add","launch"].includes(action)?adminHeaders():{}) },
+        body: JSON.stringify(args),
       }),
       result = await r.json();
-    if (!r.ok) throw Error(result.detail || "Request failed");
+    if(r.status===403)adminToken=""; if (!r.ok) throw Error(result.detail || "Request failed");
     $("#status").textContent = "● Connected";
     if (result.message) toast(result.message);
     data = result;

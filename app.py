@@ -28,8 +28,9 @@ def check(ok, message):
         raise HTTPException(400, message)
 
 
-from collections import defaultdict, deque
-from threading import Lock, Thread
+from fastapi import Request, Response
+import secrets, hashlib, hmac
+from threading import Thread
 from contextlib import asynccontextmanager
 from threading import Event
 
@@ -109,8 +110,44 @@ app = FastAPI(lifespan=lifespan)
 with transaction() as c:
     if not rows(c, "SELECT name FROM sqlite_master WHERE name='products'"):
         seed(c)
-seen = {}
-rates = defaultdict(deque)
+    c.execute("CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,seen REAL)")
+    c.execute(
+        "CREATE TABLE IF NOT EXISTS quota(id TEXT PRIMARY KEY,network TEXT,created REAL)"
+    )
+    c.execute("CREATE INDEX IF NOT EXISTS quota_network ON quota(network,created)")
+    c.execute(
+        "CREATE TABLE IF NOT EXISTS server_key(id INTEGER PRIMARY KEY,secret BLOB)"
+    )
+    c.execute(
+        "INSERT OR IGNORE INTO server_key VALUES(1,?)", (secrets.token_bytes(32),)
+    )
+    secret = c.execute("SELECT secret FROM server_key WHERE id=1").fetchone()[0]
+
+
+def network_id(request):
+    peer = request.client.host if request.client else "unknown"
+    return hmac.new(secret, peer.encode(), hashlib.sha256).hexdigest()
+
+
+def session(request, response, c, now):
+    cookie = request.cookies.get("rush_session", "")
+    user = hashlib.sha256(cookie.encode()).hexdigest()
+    c.execute("DELETE FROM sessions WHERE seen < ?", (now - 86400,))
+    c.execute("DELETE FROM quota WHERE created < ?", (now - 600,))
+    if not c.execute("UPDATE sessions SET seen=? WHERE id=?", (now, user)).rowcount:
+        if request.url.path != "/api/state":
+            raise HTTPException(401, "Open the storefront to start a session.")
+        cookie = secrets.token_urlsafe(32)
+        user = hashlib.sha256(cookie.encode()).hexdigest()
+        c.execute("INSERT INTO sessions VALUES(?,?)", (user, now))
+        response.set_cookie(
+            "rush_session",
+            cookie,
+            httponly=True,
+            samesite="strict",
+            secure=request.url.scheme == "https",
+        )
+    return user
 
 
 def benchmark():
@@ -134,15 +171,21 @@ def benchmark():
 
 
 @app.post("/api/{action}")
-def request(action: str, d: dict):
+def request(action: str, d: dict, request: Request, response: Response):
     if action == "reset":
         raise HTTPException(403, "Shared data cannot be reset through HTTP")
-    user = d["user"]
+    if action in {"add", "launch", "benchmark"}:
+        expected = os.getenv("RUSHCART_ADMIN_TOKEN", "")
+        if not expected or not secrets.compare_digest(
+            expected.encode(), request.headers.get("X-Admin-Token", "").encode()
+        ):
+            raise HTTPException(403, "Admin access required")
+    response.headers["Cache-Control"] = "no-store"
     if action == "benchmark":
         return benchmark()
     with transaction() as c:
         now = time.time()
-        seen[user] = now
+        user = session(request, response, c, now)
         expire(c, now)
         msg = ""
         if action == "launch":
@@ -178,11 +221,28 @@ def request(action: str, d: dict):
             )
             msg = "Product added"
         if action == "reserve":
-            q = rates[user]
-            while q and now - q[0] > 10:
-                q.popleft()
-            check(len(q) < 8, "Too many requests. Try again in 10 seconds.")
-            q.append(now)
+            key = d.get("key")
+            check(
+                isinstance(key, str)
+                and 1 <= len(key) <= 80
+                and type(d.get("product")) is int,
+                "Invalid reservation",
+            )
+            if not rows(c, "SELECT 1 FROM holds WHERE id=?", key):
+                network = network_id(request)
+                recent = c.execute(
+                    "SELECT count(*) FROM quota WHERE network=?", (network,)
+                ).fetchone()[0]
+                owned = c.execute(
+                    "SELECT count(*) FROM holds WHERE user=? AND product=? AND status IN ('held','paid')",
+                    (user, d["product"]),
+                ).fetchone()[0]
+                if recent >= 5 or owned >= 1:
+                    raise HTTPException(
+                        429,
+                        "One per item per session and five reservations per network in ten minutes.",
+                    )
+                c.execute("INSERT INTO quota VALUES(?,?,?)", (key, network, now))
             check(
                 reserve(c, user, d["product"], d["key"], now) != "unavailable",
                 "Product unavailable",
@@ -198,7 +258,9 @@ def request(action: str, d: dict):
                 r["status"]: r["n"]
                 for r in rows(c, "SELECT status,count(*) n FROM holds GROUP BY status")
             },
-            active=sum(t > now - 10 for t in seen.values()),
+            active=c.execute(
+                "SELECT count(*) FROM sessions WHERE seen>?", (now - 10,)
+            ).fetchone()[0],
             now=now,
             message=msg,
         )
