@@ -85,7 +85,14 @@ async function api(action = "state", args = {}, silent = false) {
     $("#status").textContent = "● Connected";
     if (result.message) toast(result.message);
     data = result;
-    if (!silent || !document.activeElement.matches("input,select")) go(page);
+    const focus=document.activeElement
+    if(silent && focus.matches('[aria-label="Search store"]')){
+      const range=[focus.selectionStart,focus.selectionEnd]
+      render()
+      const search=document.querySelector('[aria-label="Search store"]')
+      search.focus({preventScroll:true})
+      search.setSelectionRange(...range)
+    }else if(!silent||!document.querySelector('input:focus, select:focus,button:active')) go(page);
     return true;
   } catch (e) {
     toast(e.message);
